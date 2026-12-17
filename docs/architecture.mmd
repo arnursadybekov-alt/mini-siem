@@ -1,0 +1,10 @@
+flowchart LR
+  A[Log sources / curl] -->|HTTP POST /logs| C[Collector]
+  C -->|key=source_ip, 3 partitions| K1[(Kafka: logs.raw)]
+  K1 --> R[Correlator<br/>consumer group]
+  R -->|1 transaction: events + incident + outbox| P[(PostgreSQL<br/>events partitioned by time<br/>incidents, outbox)]
+  P --> O[Outbox relay]
+  O -->|publish| K2[(Kafka: incidents.events)]
+  K2 --> N[Notifier]
+  AN[Analyst] -->|claim / resolve, SELECT FOR UPDATE| API[Incident API]
+  API --> P
