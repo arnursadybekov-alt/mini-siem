@@ -28,12 +28,12 @@ class LogEvent(BaseModel):
     host: Optional[str] = None
     username: Optional[str] = None
     message: Optional[str] = None
-    ts: Optional[str] = None
+    ts: Optional[datetime] = None  # invalid dates get HTTP 422 and never reach Kafka
 
 
 @app.post("/logs")
 async def ingest(e: LogEvent):
-    data = e.model_dump()
+    data = e.model_dump(mode="json")
     data["ts"] = data["ts"] or datetime.now(timezone.utc).isoformat()
     # Same key -> same partition -> per-source ordering is preserved
     md = await state["producer"].send_and_wait("logs.raw", data, key=e.source_ip)
